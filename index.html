@@ -5,11 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>С Днём Рождения, Дядя Саша!</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       min-height: 100vh;
@@ -146,9 +142,7 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    .btn:active {
-      transform: scale(0.96);
-    }
+    .btn:active { transform: scale(0.96); }
 
     .secret-box {
       max-height: 0;
@@ -173,22 +167,9 @@
       margin-bottom: 10px;
     }
 
-    .music-indicator {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #ff6b35;
-      background: #fff0e6;
-      padding: 5px 12px;
-      border-radius: 12px;
-      margin-bottom: 12px;
-    }
-
     audio {
       width: 100%;
-      height: 36px;
+      height: 40px;
       margin-bottom: 12px;
       border-radius: 10px;
     }
@@ -230,11 +211,11 @@
       а здоровье, удача и отличное настроение никогда не сходят с арены!
     </p>
 
-    <button class="btn" id="partyBtn">Включить настроение «Рыжего клоуна» 🎉</button>
+    <button class="btn" id="partyBtn">Включить «Рыжего клоуна» 🎉</button>
 
     <div class="secret-box" id="secretBox">
-      <div class="music-indicator" id="musicStatus">🎵 Играет праздничный мотив...</div>
-      <audio id="melodyPlayer" controls playsinline></audio>
+      <!-- Если зальёшь .mp4 вместо .mp3, просто поменяй расширение в src ниже -->
+      <audio id="songPlayer" src="kloun.mp3" controls preload="auto" playsinline></audio>
       <p class="secret-text">
         Дядя Саша, оставайся таким же душевным, весёлым и крутым! 
         Пусть каждый день приносит радость и тепло близких! 🥂
@@ -258,89 +239,38 @@
     }
     setInterval(createBgItem, 600);
 
-    // Генерируем WAV в формате Data URI (Base64) — стабильно работает в Firefox на macOS
-    function buildCircusDataUri() {
-      const sampleRate = 22050;
-      const notes = [
-        { f: 392.00, d: 0.20 }, // G4
-        { f: 440.00, d: 0.20 }, // A4
-        { f: 493.88, d: 0.20 }, // B4
-        { f: 523.25, d: 0.35 }, // C5
-        { f: 493.88, d: 0.20 }, // B4
-        { f: 523.25, d: 0.20 }, // C5
-        { f: 587.33, d: 0.38 }, // D5
-        { f: 523.25, d: 0.20 }, // C5
-        { f: 493.88, d: 0.20 }, // B4
-        { f: 440.00, d: 0.20 }, // A4
-        { f: 392.00, d: 0.38 }, // G4
-        { f: 523.25, d: 0.24 }, // C5
-        { f: 659.25, d: 0.50 }  // E5
-      ];
-
-      const gap = 0.03;
-      const totalSec = notes.reduce((acc, n) => acc + n.d + gap, 0.2);
-      const numSamples = Math.floor(sampleRate * totalSec);
-      const byteLength = 44 + numSamples * 2;
-      const buffer = new ArrayBuffer(byteLength);
-      const view = new DataView(buffer);
-
-      function writeStr(offset, str) {
-        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
-      }
-
-      writeStr(0, 'RIFF');
-      view.setUint32(4, 36 + numSamples * 2, true);
-      writeStr(8, 'WAVE');
-      writeStr(12, 'fmt ');
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, 1, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * 2, true);
-      view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true);
-      writeStr(36, 'data');
-      view.setUint32(40, numSamples * 2, true);
-
-      let sampleOffset = 0;
-      notes.forEach(note => {
-        const noteSamples = Math.floor(note.d * sampleRate);
-        const gapSamples = Math.floor(gap * sampleRate);
-        for (let i = 0; i < noteSamples; i++) {
-          const t = i / sampleRate;
-          const env = Math.min(1, i / (sampleRate * 0.02)) * Math.exp(-3.0 * (i / noteSamples));
-          const wave = 0.65 * Math.sin(2 * Math.PI * note.f * t) + 0.35 * Math.sin(2 * Math.PI * note.f * 2 * t);
-          const val = Math.max(-1, Math.min(1, wave * env * 0.9));
-          view.setInt16(44 + (sampleOffset + i) * 2, val * 32767, true);
-        }
-        sampleOffset += noteSamples + gapSamples;
-      });
-
-      const bytes = new Uint8Array(buffer);
-      let binary = '';
-      const chunkSize = 8192;
-      for (let i = 0; i < bytes.length; i += chunkSize) {
-        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
-      }
-      return 'data:audio/wav;base64,' + btoa(binary);
-    }
-
-    const player = document.getElementById('melodyPlayer');
-    player.src = buildCircusDataUri();
-
     const btn = document.getElementById('partyBtn');
     const secretBox = document.getElementById('secretBox');
-    const musicStatus = document.getElementById('musicStatus');
-
-    player.addEventListener('ended', () => {
-      musicStatus.textContent = '🎶 Нажми кнопку или Play, чтобы повторить!';
-    });
+    const player = document.getElementById('songPlayer');
 
     btn.addEventListener('click', () => {
       secretBox.classList.add('open');
-      btn.textContent = 'Ещё больше веселья и музыки! 🎪';
-      musicStatus.textContent = '🎵 Играет праздничный мотив...';
+      btn.textContent = 'С Днём Рождения! 🎪🎶';
 
-      player.currentTime = 0;
       player.volume = 1.0;
-      player.play().catch(err => {
+      player.play().catch(() => {});
+
+      const rect = btn.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+
+      for (let i = 0; i < 28; i++) {
+        const p = document.createElement('div');
+        p.className = 'burst-particle';
+        p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        p.style.left = centerX + 'px';
+        p.style.top = centerY + 'px';
+
+        const angle = Math.random() * Math.PI * 2;
+        const distance = Math.random() * 170 + 60;
+        p.style.setProperty('--tx', Math.cos(angle) * distance + 'px');
+        p.style.setProperty('--ty', Math.sin(angle) * distance - 50 + 'px');
+        p.style.setProperty('--rot', (Math.random() * 360 - 180) + 'deg');
+
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 1300);
+      }
+    });
+  </script>
+</body>
+</html>
